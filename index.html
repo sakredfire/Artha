@@ -1321,10 +1321,8 @@ body:not(.unlocked) .app{display:none;}
         <div class="chip lime" id="sub-tier-chip">Upgrade</div>
       </div>
 
-      <div class="s-sect-title">🔔 Notifications</div>
-      <div class="setting-row"><span class="s-ico">📅</span><div class="s-info"><div class="s-name">Tax Deadlines</div></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
-      <div class="setting-row"><span class="s-ico">🧠</span><div class="s-info"><div class="s-name">Mood Reminder</div><div class="s-desc">Daily 8pm</div></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
-      <div class="setting-row"><span class="s-ico">🤖</span><div class="s-info"><div class="s-name">AI Daily Insights</div></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+      <!-- Notifications section (Tax Deadlines, Mood Reminder "Daily 8pm", AI Daily Insights) removed 2026-11-25:
+           the three switches only toggled their own look; nothing ever sent a notification. Bring back with real reminders. -->
 
       <div class="s-sect-title">☁️ Backup</div>
       <div class="setting-row" onclick="exportData()">

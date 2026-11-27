@@ -22,7 +22,7 @@ assert.strictEqual(m.get(W.SEEN_KEY), W.APP_VERSION);
 
 // 5. Feedback goes to the address the privacy page already lists, with the version.
 const href = W.feedbackHref('9.9', 'HI');
-assert.ok(href.startsWith('mailto:mihir86.mp@gmail.com?subject='));
+assert.ok(href.startsWith('mailto:sakredfamily@gmail.com?subject='));
 assert.ok(decodeURIComponent(href).includes('Sakred Artha feedback v9.9'));
 assert.ok(decodeURIComponent(href).includes('HI'));
 

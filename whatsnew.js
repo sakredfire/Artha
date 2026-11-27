@@ -8,7 +8,7 @@
   'use strict';
 
   var APP_VERSION = '5.0.14'; // v5.0 app, web build 14 (same number as ?v= and the service worker cache)
-  var FEEDBACK_EMAIL = 'mihir86.mp@gmail.com';
+  var FEEDBACK_EMAIL = 'sakredfamily@gmail.com';
   var SEEN_KEY = 'ar_whatsnew_seen';
   // Facts from git log: d98e58b (2026-11-19) backup + restore; this build adds the feedback link.
   var LINE = 'New: back up your records to a file and restore them on a new phone (Settings → Backup). You can also send us feedback from Settings.';

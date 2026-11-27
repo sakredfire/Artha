@@ -773,6 +773,11 @@ body:not(.unlocked) .app{display:none;}
   <!-- ── SCROLL AREA ── -->
   <div class="scroll-area" id="scroll-area">
     <div class="screen active" id="s-home">
+      <!-- One "what's new" line, once per version, never on a first run (whatsnew.js) -->
+      <div id="whats-new" role="note" style="display:none;align-items:center;gap:10px;background:var(--surf3);border:1px solid var(--border2);border-radius:13px;padding:10px 8px 10px 14px;margin-bottom:12px;font-size:12px;color:var(--text2);line-height:1.5;">
+        <div style="flex:1;"><strong style="color:var(--text);" id="whats-new-ver"></strong> <span id="whats-new-text"></span></div>
+        <button type="button" onclick="dismissWhatsNew()" aria-label="Dismiss" style="min-width:40px;min-height:40px;background:none;border:0;color:var(--text2);font-size:18px;cursor:pointer;">&times;</button>
+      </div>
       <div class="greeting">
         <div class="greeting-small" id="home-greeting">Namaste 👋</div>
         <div class="greeting-big">Every rupee,<br><span>tracked.</span></div>
@@ -1338,6 +1343,12 @@ body:not(.unlocked) .app{display:none;}
       </div>
       <div style="font-size:10.5px;color:var(--text3);line-height:1.5;margin:2px 4px 10px;">Your records live only on this phone. Save a backup now and then, and keep the file somewhere safe, like your email or Google Drive.</div>
 
+      <a class="setting-row" id="feedback-row" href="mailto:mihir86.mp@gmail.com" style="text-decoration:none;color:inherit;">
+        <span class="s-ico">✉️</span>
+        <div class="s-info"><div class="s-name">Send Feedback</div><div class="s-desc">Opens your email app, to mihir86.mp@gmail.com</div></div>
+        <span style="color:var(--text3)">›</span>
+      </a>
+
       <div class="s-sect-title">⚠️ Danger Zone</div>
       <div class="setting-row" id="cancel-trial-row" style="display:none;border-color:rgba(255,107,53,0.2);" onclick="cancelTrial()">
         <span class="s-ico">⏸️</span>
@@ -1351,7 +1362,7 @@ body:not(.unlocked) .app{display:none;}
       </div>
 
       <div style="text-align:center;padding:20px 0;font-size:11px;color:var(--text3);">
-        Sakred Artha v5.0 · <a href="./privacy.html" style="color:var(--text3);">Privacy Policy</a>
+        Sakred Artha <span id="app-version">v5.0</span> · <a href="./privacy.html" style="color:var(--text3);">Privacy Policy</a>
       </div>
     </div>
 
@@ -1555,8 +1566,9 @@ body:not(.unlocked) .app{display:none;}
 
 </div><!-- end .app -->
 
-<script src="./billing.js?v=13"></script>
-<script src="./backup.js?v=13"></script>
+<script src="./billing.js?v=14"></script>
+<script src="./backup.js?v=14"></script>
+<script src="./whatsnew.js?v=14"></script>
 <script>
 // ══════════════════════════════════════════
 // ARTHA v5.0 — INDIA LAUNCH
@@ -2249,6 +2261,25 @@ function initApp() {
   }, 3500);
 }
 
+// ── VERSION, FEEDBACK, WHAT'S NEW (whatsnew.js) ──
+function mountWhatsNew() {
+  const W = window.ArthaWhatsNew;
+  if (!W) return;
+  const ver = document.getElementById('app-version');
+  if (ver) ver.textContent = 'v' + W.APP_VERSION;
+  const fb = document.getElementById('feedback-row');
+  if (fb) fb.href = W.feedbackHref(W.APP_VERSION, localStorage.getItem('ar_lang') || 'EN');
+  if (!W.startup()) return;
+  document.getElementById('whats-new-ver').textContent = 'Sakred Artha ' + W.APP_VERSION + '.';
+  document.getElementById('whats-new-text').textContent = W.LINE;
+  document.getElementById('whats-new').style.display = 'flex';
+}
+function dismissWhatsNew() {
+  try { window.ArthaWhatsNew && window.ArthaWhatsNew.dismiss(); } catch (e) {}
+  const el = document.getElementById('whats-new');
+  if (el) el.style.display = 'none';
+}
+
 // ── HELPERS ──
 function show(id) { document.getElementById(id).classList.remove('hidden'); }
 function hide(id) { document.getElementById(id).classList.add('hidden'); }
@@ -2262,6 +2293,7 @@ function unlockApp() {
   // Ask the browser to keep Artha's records when the phone runs low on space.
   try { window.ArthaBackup && window.ArthaBackup.keepStorage(); } catch (e) {}
   try { showBackupDate(); } catch (e) {}
+  try { mountWhatsNew(); } catch (e) {}
   ['splash-screen','onboard-screen','profile-screen','pin-setup-screen','pin-lock-screen']
     .forEach(id => { try { hide(id); } catch(e) {} });
   showScreen('home');

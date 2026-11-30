@@ -57,5 +57,23 @@ function load(win) { const ctx = vm.createContext({ window: win, Intl, Array, Nu
   B = load({ getDigitalGoodsService: async () => svc, PaymentRequest: PRUnsupported });
   await assert.rejects(B.buy('yearly'), e => e.code === 'show_failed' && e.reason === 'NotSupportedError');
 
-  console.log('billing.js: all 6 scenarios pass; prices', prices);
+  // 7. Acknowledgement: buying sends the token to our server; owned subscriptions are confirmed once.
+  const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
+  const calls = [];
+  const yes = async (url, init) => { calls.push({ url, body: JSON.parse(init.body) }); return { ok: true, json: async () => ({ ok: true }) }; };
+  B = load({ getDigitalGoodsService: async () => svc, PaymentRequest: PR });
+  assert.strictEqual(await B.buy('monthly', { fetchImpl: yes, storage: mem() }), true);
+  assert.deepStrictEqual(calls[0].body, { pkg: 'com.sakredfire.sidestack', sku: 'artha_pro_monthly', token: 'tok' });
+  assert.ok(/\/v1\/play\/ack$/.test(calls[0].url));
+  const store = mem();
+  assert.strictEqual(await B.acknowledgeOwned({ fetchImpl: yes, storage: store }), 1);
+  assert.deepStrictEqual(calls[1].body, { pkg: 'com.sakredfire.sidestack', sku: 'artha_pro_yearly', token: 't' });
+  assert.strictEqual(await B.acknowledgeOwned({ fetchImpl: yes, storage: store }), 0);
+  assert.strictEqual(calls.length, 2);
+  const down = async () => { throw new Error('offline'); };
+  assert.strictEqual(await B.acknowledgeOwned({ fetchImpl: down, storage: mem() }), 0);
+  assert.strictEqual(await B.buy('yearly', { fetchImpl: down, storage: mem() }), true);   // never blocks the buyer
+  assert.strictEqual(await load({}).acknowledgeOwned({ fetchImpl: yes }), 0);
+
+  console.log('billing.js: all 7 scenarios pass; prices', prices);
 })().catch(e => { console.error('FAIL', e); process.exit(1); });

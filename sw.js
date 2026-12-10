@@ -1,5 +1,5 @@
 // Sakred Artha Service Worker v4.1
-const CACHE_NAME = 'artha-v16';
+const CACHE_NAME = 'artha-v17';
 const OFFLINE_URL = '/';
 
 // Files to cache immediately on install (root paths — served from app.sakredfire.ca)
@@ -7,6 +7,7 @@ const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/manifest.json',
+  '/ios-hint.js',
   '/icon192.png',
   '/icon512.png',
   '/icon-maskable-512.png',

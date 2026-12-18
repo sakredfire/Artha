@@ -6,7 +6,8 @@
 //   * While the public key or the address is empty this module does nothing at all: no network call, no storage
 //     read or write, and every answer is 'as-is' ("carry on exactly as today").
 //   * It can never GIVE Pro. It can only say "hold Pro back", and only for two reasons: a correctly signed "no"
-//     from the server ('off'), or a signed yes whose trust time ran out more than 14 days ago ('paused').
+//     from the server, for at most 3 days after it was signed ('off'), or a signed yes whose trust time ran out
+//     more than 14 days ago ('paused').
 //   * No answer, a network error, a timeout, a bad or missing signature, an answer for another app or another
 //     purchase: all of these are "no answer", and no answer is never a no.
 //   * A signed "no" that arrives now is only stored. It takes effect the next time the app starts or comes back
@@ -14,10 +15,12 @@
 // Pure module: Web Crypto, fetch and a storage object, all of which can be handed in. Runs in the browser and in Node.
 
 export const GRACE_DAYS = 14;
+export const NO_HOLD_DAYS = 3; // a stored signed "no" holds Pro back for at most this long; then it waits for a fresh answer
 export const GRACE_LINE = 'Connect once to confirm Pro';
 const DAY = 86400;
 const ASK_EVERY_S = DAY;   // ask at most once a day while all is well
 const RETRY_AFTER_S = 300; // after a failed try, wait 5 minutes before the next one
+const MAX_CLOCK_ALLOWANCE_S = 2 * DAY; // the most a device clock ahead of the server is allowed for (askedAt is not signed)
 const te = new TextEncoder();
 
 function b64u(bytes) {
@@ -65,9 +68,10 @@ export async function verifySigned(publicKey, signed, sig, cryptoImpl = globalTh
   }
 }
 
-/** Where a verified answer stands at `now` (unix seconds): 'on', 'grace' (trust ran out, 14 more days), 'paused' or 'off'. */
+/** Where a verified answer stands at `now` (unix seconds): 'on', 'grace' (trust ran out, 14 more days), 'paused',
+ *  'off' (a signed no, for NO_HOLD_DAYS after it was signed) or 'as-is' (an older no: wait for a fresh answer). */
 export function standing(payload, now) {
-  if (payload.pro === false) return 'off';
+  if (payload.pro === false) return now - payload.at <= NO_HOLD_DAYS * DAY ? 'off' : 'as-is';
   if (now <= payload.trustUntil) return 'on';
   if (now <= payload.trustUntil + GRACE_DAYS * DAY) return 'grace';
   return 'paused';
@@ -137,10 +141,21 @@ export function createProCheck({ app, publicKey = '', url = '', storageKey, stor
     // A stored "no" only counts for the very purchase the app can show right now. With nothing to show
     // (billing could not be asked), it may be about an older purchase, so it changes nothing.
     if (!(claim && claim.proof) && payload.pro === false) return { verdict: 'as-is', payload: null };
-    // A device clock that was ahead of the server when the answer came in is allowed for, so a wrong clock
-    // cannot pause a buyer. The allowance only ever makes the answer last longer, never shorter.
+    if (payload.pro === false) {
+      // A no lasts NO_HOLD_DAYS from when it was signed AND from when this device stored it, by the device's own
+      // clock with no allowance (an allowance would only make a no last longer). A clock that went back past the
+      // moment it was stored: the no changes nothing.
+      const n = clock();
+      const got = Number(rec.askedAt);
+      if (Number.isFinite(got) && (n < got || n - got > NO_HOLD_DAYS * DAY)) return { verdict: 'as-is', payload: null };
+      const v = standing(payload, n);
+      return { verdict: v, payload: v === 'off' ? payload : null };
+    }
+    // A device clock that was ahead of the server when the answer came in is allowed for, so a slightly wrong
+    // clock cannot pause a buyer. The allowance only ever makes the answer last longer, never shorter, and is at
+    // most 2 days: askedAt is written by this device and is not signed, so it cannot stretch an old yes for ever.
     const ahead = Number(rec.askedAt) - payload.at;
-    const t = clock() - (Number.isFinite(ahead) && ahead > DAY ? ahead : 0);
+    const t = clock() - (Number.isFinite(ahead) && ahead > DAY ? Math.min(ahead, MAX_CLOCK_ALLOWANCE_S) : 0);
     return { verdict: standing(payload, t), payload };
   }
 
@@ -187,7 +202,10 @@ export function createProCheck({ app, publicKey = '', url = '', storageKey, stor
     const body = await askServer(claim);
     const fresh = body ? await verifySigned(publicKey, body.signed, body.sig, cryptoImpl) : null;
     const mark = fresh ? await proofMark(app, claim.kind, claim.proof, cryptoImpl).catch(() => null) : null;
-    if (fresh && fresh.app === app && fresh.kind === claim.kind && fresh.mark === mark) {
+    // An answer signed earlier than the one already stored for this purchase is a played-back old answer (say, a
+    // yes from before a refund): it is "no answer", and the newer stored answer stays.
+    const newer = !(old && Number.isFinite(old.at) && fresh && fresh.at < old.at);
+    if (fresh && newer && fresh.app === app && fresh.kind === claim.kind && fresh.mark === mark) {
       write({ signed: body.signed, sig: body.sig, askedAt: n });
       return { asked: true, payload: fresh };
     }

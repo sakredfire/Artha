@@ -425,7 +425,7 @@ test('D11-7 a backup never carries Pro, a hold, a code, the install id or the st
 
 test('D11-7 the app shell: the shared module is the studio\'s one file, the page loads the glue without waiting for it, and "delete my data" clears what the check stored', () => {
   // SHA-256 of projects/followup-buddy/app/lib/pro-check.js in sakred-os: every app carries the same file.
-  assert.equal(sha256(read('../pro-check.js')), '6e267080d87a98d13aa66eae06098d6e9d8c0dd46fbfaa899679fb014ff1fc25');
+  assert.equal(sha256(read('../pro-check.js')), 'e09fccce8665717d5d3ace668002266a195053fe0439140b70aca0415b47c973');
   assert.equal(PRO_CHECK_APP, 'artha');
   assert.match(PAGE, /<script type="module" async src="\.\/pro-gate\.js\?v=(\d+)"><\/script>/);
   const v = /pro-gate\.js\?v=(\d+)/.exec(PAGE)[1];

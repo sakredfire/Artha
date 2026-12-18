@@ -1,12 +1,14 @@
 # Sakred Artha — Security + Permissions Headers
-# These allow microphone and camera for Voice Log and Receipt Scanner
+# These allow microphone and camera for Voice Log and Receipt Scanner, and payment for Google Play's purchase sheet.
+# connect-src must list every server the code calls: the AI route (index.html), the purchase confirmation route
+# (billing.js ACK_URL) and Google Play's payment method (billing.js). tests/b4-headers.test.cjs checks this.
 
 /*
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: microphone=(self), camera=(self), geolocation=(), payment=()
-  Content-Security-Policy: default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://artha-ai.mihir86-mp.workers.dev; worker-src 'self' blob:;
+  Permissions-Policy: microphone=(self), camera=(self), geolocation=(), payment=(self)
+  Content-Security-Policy: default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://artha-ai.mihir86-mp.workers.dev https://shubhdate-api.mihir86-mp.workers.dev https://play.google.com; worker-src 'self' blob:;
   Cache-Control: public, max-age=3600
 
 /index.html

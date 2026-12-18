@@ -1567,10 +1567,10 @@ body:not(.unlocked) .app{display:none;}
 
 </div><!-- end .app -->
 
-<script src="./ios-hint.js?v=20" data-name="Sakred Artha" defer></script>
-<script src="./billing.js?v=20"></script>
-<script src="./backup.js?v=20"></script>
-<script src="./whatsnew.js?v=20"></script>
+<script src="./ios-hint.js?v=21" data-name="Sakred Artha" defer></script>
+<script src="./billing.js?v=21"></script>
+<script src="./backup.js?v=21"></script>
+<script src="./whatsnew.js?v=21"></script>
 <script>
 // ══════════════════════════════════════════
 // ARTHA v5.0 — INDIA LAUNCH
@@ -1667,8 +1667,6 @@ async function sendAI() {
     showUpgradePrompt('ai');
     return;
   }
-  incrementUsage('ai');
-  updateAIUsageBadge();
   const msgs = document.getElementById('ai-msgs');
   inp.value = ''; inp.disabled = true;
   msgs.innerHTML += `<div class="msg u">${esc(question)}<div class="msg-time">You</div></div>`;
@@ -1701,8 +1699,9 @@ async function sendAI() {
       return;
     }
     const reply = data?.content?.[0]?.text || 'Stacks AI couldn\'t respond just now. Please try again in a moment.';
-    // Sync remaining count from worker response
-    if (data?._usage) updateAIUsageBadge();
+    // B9: a question counts only once it has been answered (a failed send uses none of the day's questions).
+    if (data?.content?.[0]?.text) incrementUsage('ai');
+    updateAIUsageBadge();
     document.getElementById(typingId)?.remove();
     msgs.innerHTML += `<div class="msg ai">${esc(reply).replace(/\n/g,'<br>')}<div class="msg-time">Stacks · Claude AI</div></div>`;
     aiChatHistory.push({ role: 'assistant', content: reply });
@@ -3730,7 +3729,9 @@ function isPro() { return getTier() !== 'free'; }
 function isProPlus() { return getTier() === 'proplus'; }
 
 function getTodayKey() {
-  return new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+  // B9: the user's own calendar day (the phone's time zone), not the UTC day. YYYY-MM-DD
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
 
 function getMonthKey() {

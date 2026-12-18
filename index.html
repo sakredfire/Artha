@@ -1567,10 +1567,10 @@ body:not(.unlocked) .app{display:none;}
 
 </div><!-- end .app -->
 
-<script src="./ios-hint.js?v=19" data-name="Sakred Artha" defer></script>
-<script src="./billing.js?v=19"></script>
-<script src="./backup.js?v=19"></script>
-<script src="./whatsnew.js?v=19"></script>
+<script src="./ios-hint.js?v=20" data-name="Sakred Artha" defer></script>
+<script src="./billing.js?v=20"></script>
+<script src="./backup.js?v=20"></script>
+<script src="./whatsnew.js?v=20"></script>
 <script>
 // ══════════════════════════════════════════
 // ARTHA v5.0 — INDIA LAUNCH
@@ -3964,10 +3964,23 @@ async function buyProPlan(plan, btn) {
     document.getElementById('pay-modal')?.remove();
     proToast('🎉 Welcome to Sakred Artha Pro!');
   } catch (e) {
+    // B3: once Google's sheet has opened, a failure on our side does not prove nothing was charged.
+    // Ask Play first: if it lists a plan the buyer is Pro. Only say "Nothing was charged" when that is known.
+    const code = e && e.code;
+    if (msg) msg.textContent = 'Checking with Google Play…';
+    if (await syncPlayEntitlement()) {
+      try { B.acknowledgeOwned().catch(() => 0); } catch (x) {}
+      document.getElementById('pay-modal')?.remove();
+      proToast('🎉 Welcome to Sakred Artha Pro!');
+      return;
+    }
     buttons.forEach(b => { b.disabled = false; b.style.opacity = '1'; });
-    if (msg) msg.textContent = e && e.code === 'cancelled'
+    const why = ' (' + ((e && (e.reason || e.code)) || 'error') + ')';
+    if (msg) msg.textContent = code === 'cancelled'
       ? 'Google Play closed the purchase. Nothing was charged.'
-      : 'The purchase did not go through. Nothing was charged. Please try again. (' + ((e && (e.reason || e.code)) || 'error') + ')';
+      : (code === 'unavailable' || code === 'bad_plan')   // Google's sheet never opened
+        ? 'The purchase did not go through. Nothing was charged. Please try again.' + why
+        : 'We could not confirm this purchase. If Google Play shows a charge, close and reopen the app and Pro will switch on. Check Google Play before you try again.' + why;
   }
 }
 

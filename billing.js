@@ -221,7 +221,8 @@
     // Confirm with Google through our server (see the top of this file), then close the sheet. The buyer has
     // paid, so Pro is granted either way; an unconfirmed token is retried by acknowledgeOwned() next launch.
     if (await acknowledgeWithServer(sku, token, opts)) rememberAck([token], opts.storage);
-    await response.complete('success');
+    // The buyer has paid by now. If closing Google's sheet throws, that is still a purchase, not a failure.
+    try { await response.complete('success'); } catch (e) { /* the sheet is already gone */ }
     return true;
   }
 

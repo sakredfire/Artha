@@ -41,7 +41,8 @@ function makeEl(id) {
   return el;
 }
 
-/** opts: storage (object of start values), missing (ids that are not on the page), fetch, confirm, prompt, now */
+/** opts: storage (object of start values), missing (ids that are not on the page), fetch, confirm, prompt,
+ *  globals (extra window properties, set before any script runs), scripts (app files to run first) */
 function loadApp(opts) {
   opts = opts || {};
   const els = new Map();
@@ -49,6 +50,7 @@ function loadApp(opts) {
   const timers = [];
   const alerts = [];
   const listeners = { window: {}, document: {} };
+  const queries = new Map();   // selector -> elements that querySelectorAll returns
   const byId = id => {
     if (missing.has(id)) return null;
     if (!els.has(id) || els.get(id).removed) els.set(id, makeEl(id));
@@ -60,7 +62,7 @@ function loadApp(opts) {
     getElementById: byId,
     createElement: () => makeEl(''),
     querySelector: sel => byId('q:' + sel),
-    querySelectorAll: () => [],
+    querySelectorAll: sel => queries.get(sel) || [],
     addEventListener: (t, f) => { (listeners.document[t] = listeners.document[t] || []).push(f); }
   };
   const storage = memStorage(opts.storage);
@@ -82,13 +84,13 @@ function loadApp(opts) {
     addEventListener: (t, f) => { (listeners.window[t] = listeners.window[t] || []).push(f); },
     reloaded: false
   };
-  if (opts.Date) sandbox.Date = opts.Date;
+  Object.assign(sandbox, opts.globals || {});
   sandbox.window = sandbox;
   const ctx = vm.createContext(sandbox);
   for (const f of opts.scripts || []) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
   vm.runInContext(mainScript(), ctx, { filename: 'index.html(inline)' });
   return {
-    ctx, els, el: byId, body, storage, alerts, listeners, timers,
+    ctx, els, el: byId, body, storage, alerts, listeners, timers, queries, makeEl,
     run: code => vm.runInContext(code, ctx),
     /** Runs every waiting timer (and the ones they start), oldest first. */
     flushTimers(max) {

@@ -92,11 +92,25 @@ function loadApp(opts) {
   return {
     ctx, els, el: byId, body, storage, alerts, listeners, timers, queries, makeEl,
     run: code => vm.runInContext(code, ctx),
-    /** Runs every waiting timer (and the ones they start), oldest first. */
-    flushTimers(max) {
+    /** Runs every waiting timer (and the ones they start), oldest first. upTo: only timers set for at most
+     *  that many milliseconds (so a "clear this message in 30 seconds" timer can be left waiting). */
+    flushTimers(max, upTo) {
       let n = 0;
-      while (timers.length && n < (max || 200)) { const t = timers.shift(); n += 1; t.f(); }
-      return n;
+      for (;;) {
+        const i = timers.findIndex(t => upTo === undefined || t.ms <= upTo);
+        if (i === -1 || n >= (max || 200)) return n;
+        const t = timers.splice(i, 1)[0]; n += 1; t.f();
+      }
+    },
+    /** Waits (real time) until done() is true, running short timers on the way. For code that awaits WebCrypto. */
+    async until(done, what, upTo) {
+      const end = Date.now() + 10000;
+      for (;;) {
+        this.flushTimers(200, upTo === undefined ? 1000 : upTo);
+        if (done()) return;
+        if (Date.now() > end) throw new Error('timed out waiting for: ' + (what || 'condition'));
+        await new Promise(r => setTimeout(r, 5));
+      }
     },
     /** Everything written as HTML anywhere on the fake page, joined. */
     allHtml() {

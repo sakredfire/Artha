@@ -1567,10 +1567,10 @@ body:not(.unlocked) .app{display:none;}
 
 </div><!-- end .app -->
 
-<script src="./ios-hint.js?v=21" data-name="Sakred Artha" defer></script>
-<script src="./billing.js?v=21"></script>
-<script src="./backup.js?v=21"></script>
-<script src="./whatsnew.js?v=21"></script>
+<script src="./ios-hint.js?v=22" data-name="Sakred Artha" defer></script>
+<script src="./billing.js?v=22"></script>
+<script src="./backup.js?v=22"></script>
+<script src="./whatsnew.js?v=22"></script>
 <script>
 // ══════════════════════════════════════════
 // ARTHA v5.0 — INDIA LAUNCH
@@ -2484,9 +2484,12 @@ function pinSetupKey(digit) {
     if (pinSetupEntry.length === 6) {
       setTimeout(() => {
         if (pinSetupEntry === pinSetupOriginal) {
-          localStorage.setItem('ar_pin', btoa(pinSetupEntry)); // base64 obfuscation
-          document.getElementById('pin-setup-msg').textContent = '✓ PIN saved!';
-          setTimeout(() => { hide('pin-setup-screen'); unlockApp(); }, 700);
+          pinMake(pinSetupEntry).then(saved => {   // B7: a salted one-way hash, not readable text
+            localStorage.setItem('ar_pin', saved);
+            localStorage.removeItem('ar_pin_try');
+            document.getElementById('pin-setup-msg').textContent = '✓ PIN saved!';
+            setTimeout(() => { hide('pin-setup-screen'); unlockApp(); }, 700);
+          });
         } else {
           document.getElementById('pin-setup-msg').textContent = 'PINs do not match. Try again.';
           pinSetupEntry = '';
@@ -2528,14 +2531,27 @@ function pinLockKey(digit) {
   pinLockEntry += digit;
   updatePinDots('pl', pinLockEntry.length);
   if (pinLockEntry.length === 6) {
-    setTimeout(() => {
-      const stored = atob(localStorage.getItem('ar_pin') || '');
-      if (pinLockEntry === stored) {
+    setTimeout(async () => {
+      const stored = localStorage.getItem('ar_pin') || '';
+      const wait = pinWaitLeft();
+      if (wait) {
+        // B7: the wait after five wrong PINs is enforced, not only shown.
+        document.getElementById('pin-lock-msg').textContent = `Too many wrong PINs. Try again in ${wait}s.`;
+        flashPinError('pl');
+        pinLockEntry = '';
+        updatePinDots('pl', 0);
+      } else if (await pinMatches(pinLockEntry, stored)) {
+        // A PIN saved before this change (readable base64) is stored the new way after this unlock.
+        if (stored.indexOf('v2$') !== 0) {
+          pinMake(pinLockEntry).then(saved => { if (localStorage.getItem('ar_pin') === stored) localStorage.setItem('ar_pin', saved); });
+        }
+        localStorage.removeItem('ar_pin_try');
         hide('pin-lock-screen');
         unlockApp();
         pinLockAttempts = 0;
       } else {
-        pinLockAttempts++;
+        pinLockAttempts = (pinTries().n || 0) + 1;
+        localStorage.setItem('ar_pin_try', JSON.stringify({ n: pinLockAttempts, until: pinLockAttempts >= 5 ? Date.now() + 30000 : 0 }));
         const msg = document.getElementById('pin-lock-msg');
         if (pinLockAttempts >= 5) {
           msg.textContent = `${pinLockAttempts} failed attempts. Try again in 30s.`;
@@ -2554,6 +2570,39 @@ function pinLockKey(digit) {
 function pinLockDel() {
   pinLockEntry = pinLockEntry.slice(0, -1);
   updatePinDots('pl', pinLockEntry.length);
+}
+
+// ── PIN STORAGE (B7) ──
+// 'ar_pin' holds 'v2$<rounds>$<salt>$<hash>' (PBKDF2-SHA-256): the PIN cannot be read back from it.
+// A PIN saved by an older build is base64 text; it still unlocks and is re-saved as v2 on the next good unlock.
+// This keeps the PIN out of plain sight. It does not encrypt the records, and six digits can still be guessed.
+const PIN_ROUNDS = 200000;
+async function pinHash(pin, saltB64, rounds) {
+  const salt = saltB64 ? new Uint8Array(base64ToBuffer(saltB64)) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: rounds }, key, 256);
+  return 'v2$' + rounds + '$' + bufferToBase64(salt) + '$' + bufferToBase64(bits);
+}
+// Never fails: a browser without WebCrypto keeps the old form, so setting a PIN always works.
+async function pinMake(pin) {
+  try { return await pinHash(pin, null, PIN_ROUNDS); } catch (e) { return btoa(pin); }
+}
+async function pinMatches(pin, stored) {
+  if (!stored) return false;
+  if (stored.indexOf('v2$') !== 0) { try { return atob(stored) === pin; } catch (e) { return false; } }
+  const part = stored.split('$');
+  try { return (await pinHash(pin, part[2], parseInt(part[1], 10))) === stored; } catch (e) { return false; }
+}
+// Wrong-PIN count and wait, kept across a reload: { n: wrong tries in a row, until: time the wait ends }.
+function pinTries() {
+  try { return JSON.parse(localStorage.getItem('ar_pin_try') || '{}') || {}; } catch (e) { return {}; }
+}
+// Seconds still to wait, 0 when none. Never more than 30, whatever the phone's clock does.
+function pinWaitLeft() {
+  const t = pinTries();
+  let left = (Number(t.until) || 0) - Date.now();
+  if (left > 30000) { left = 30000; localStorage.setItem('ar_pin_try', JSON.stringify({ n: t.n || 5, until: Date.now() + left })); }
+  return left > 0 ? Math.ceil(left / 1000) : 0;
 }
 
 async function tryBiometric() {
@@ -2647,6 +2696,7 @@ async function toggleBiometric(el) {
 function forgotPIN() {
   if (confirm('This will clear your PIN and open the app. Your income data is safe. Continue?')) {
     localStorage.removeItem('ar_pin');
+    localStorage.removeItem('ar_pin_try');
     hide('pin-lock-screen');
     unlockApp();
   }

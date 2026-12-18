@@ -2799,7 +2799,7 @@ function confirmDeleteAccount() {
   if (!confirmed) return;
   const confirmed2 = confirm('Are you sure? All income records, expenses, goals, and settings will be erased.');
   if (!confirmed2) return;
-  ['ar_profile','ar_pin','ar_onboarded','ar_tier','ar_tier_token','ar_tier_src','ar_play_plan','ar_activated_code','ar_pro_code','ar_pro_id','ar_pro_hold','ar_procheck_v1','ar_trial','ar_bio_cred','ar_lang','ar_goals','ar_invoices','ar_emergency','ar_lb_optin','incomeEntries','expenses','moods','rmEntries','lastPdfDate'].forEach(k => localStorage.removeItem(k));
+  ['ar_profile','ar_pin','ar_pin_try','ar_onboarded','ar_tier','ar_tier_token','ar_tier_src','ar_play_plan','ar_activated_code','ar_pro_code','ar_pro_id','ar_pro_hold','ar_procheck_v1','ar_trial','ar_bio_cred','ar_lang','ar_goals','ar_invoices','ar_emergency','ar_lb_optin','incomeEntries','expenses','moods','rmEntries','lastPdfDate'].forEach(k => localStorage.removeItem(k));
   location.reload();
 }
 
@@ -4032,6 +4032,7 @@ async function buyProPlan(plan, btn) {
     if (msg) msg.textContent = 'Checking with Google Play…';
     if (await syncPlayEntitlement()) {
       try { B.acknowledgeOwned().catch(() => 0); } catch (x) {}
+      proCheckAfterPurchase();   // a purchase confirmed late is checked like any other (D11 + D12 joined)
       document.getElementById('pay-modal')?.remove();
       proToast('🎉 Welcome to Sakred Artha Pro!');
       return;

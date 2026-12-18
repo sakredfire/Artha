@@ -1567,10 +1567,12 @@ body:not(.unlocked) .app{display:none;}
 
 </div><!-- end .app -->
 
-<script src="./ios-hint.js?v=22" data-name="Sakred Artha" defer></script>
-<script src="./billing.js?v=22"></script>
-<script src="./backup.js?v=22"></script>
-<script src="./whatsnew.js?v=22"></script>
+<script src="./ios-hint.js?v=23" data-name="Sakred Artha" defer></script>
+<script src="./billing.js?v=23"></script>
+<script src="./backup.js?v=23"></script>
+<script src="./whatsnew.js?v=23"></script>
+<!-- The shared Pro check. Switched off while PRO_CHECK_PUBLIC_KEY in pro-check-config.js is empty. -->
+<script type="module" async src="./pro-gate.js?v=23"></script>
 <script>
 // ══════════════════════════════════════════
 // ARTHA v5.0 — INDIA LAUNCH
@@ -1678,7 +1680,7 @@ async function sendAI() {
   msgs.scrollTop = msgs.scrollHeight;
   try {
     const WORKER_URL = 'https://artha-ai.mihir86-mp.workers.dev/ai';
-    const tierToken = localStorage.getItem('ar_tier_token') || '';
+    const tierToken = proHeldAs() ? '' : (localStorage.getItem('ar_tier_token') || '');
     const response = await fetch(WORKER_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -2797,7 +2799,7 @@ function confirmDeleteAccount() {
   if (!confirmed) return;
   const confirmed2 = confirm('Are you sure? All income records, expenses, goals, and settings will be erased.');
   if (!confirmed2) return;
-  ['ar_profile','ar_pin','ar_onboarded','ar_tier','ar_tier_token','ar_tier_src','ar_play_plan','ar_activated_code','ar_trial','ar_bio_cred','ar_lang','ar_goals','ar_invoices','ar_emergency','ar_lb_optin','incomeEntries','expenses','moods','rmEntries','lastPdfDate'].forEach(k => localStorage.removeItem(k));
+  ['ar_profile','ar_pin','ar_onboarded','ar_tier','ar_tier_token','ar_tier_src','ar_play_plan','ar_activated_code','ar_pro_code','ar_pro_id','ar_pro_hold','ar_procheck_v1','ar_trial','ar_bio_cred','ar_lang','ar_goals','ar_invoices','ar_emergency','ar_lb_optin','incomeEntries','expenses','moods','rmEntries','lastPdfDate'].forEach(k => localStorage.removeItem(k));
   location.reload();
 }
 
@@ -3772,8 +3774,16 @@ function trialDaysLeft() {
 function getTier() {
   // If in active trial, treat as Pro
   if (isInTrial()) return 'pro';
+  // The shared Pro check can hold Pro back (see pro-gate.js). It writes this only once its key is set.
+  if (proHeldAs()) return 'free';
   const t = localStorage.getItem('ar_tier') || 'free';
   return ['free','pro','proplus'].includes(t) ? t : 'free';
+}
+// 'off' or 'paused' while the shared Pro check holds Pro back on this device, else ''.
+function proHeldAs() {
+  let h = null;
+  try { h = localStorage.getItem('ar_pro_hold'); } catch (e) {}
+  return h === 'off' || h === 'paused' ? h : '';
 }
 function isPro() { return getTier() !== 'free'; }
 function isProPlus() { return getTier() === 'proplus'; }
@@ -3977,7 +3987,7 @@ async function showProPlans() {
     const how = src === 'play'
       ? `Your ${localStorage.getItem('ar_play_plan') === 'yearly' ? 'yearly' : 'monthly'} plan renews through Google Play.`
       : 'Activated with an unlock code.';
-    proModal(head('You are on Sakred Artha Pro', how) + proFeatureList() +
+    proModal(head('You are on Sakred Artha Pro', how) + proGraceNote() + proFeatureList() +
       (src === 'play' && B ? `<a href="${B.MANAGE_URL}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:12px;border:1px solid var(--border2);border-radius:11px;color:var(--text);font-size:13px;text-decoration:none;">Manage or cancel in Google Play</a>` : ''));
     return;
   }
@@ -3985,7 +3995,7 @@ async function showProPlans() {
   if (inPlay) {
     const btn = (plan, label, note) => `<button class="pro-plan-btn" onclick="buyProPlan('${plan}', this)" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;margin-bottom:8px;background:${plan === 'yearly' ? 'var(--lime)' : 'var(--surf2)'};color:${plan === 'yearly' ? '#000' : 'var(--text)'};border:1.5px solid ${plan === 'yearly' ? 'var(--lime)' : 'var(--border2)'};border-radius:12px;cursor:pointer;font-family:'Syne',sans-serif;">
         <span style="font-size:14px;font-weight:700;">${label}</span><span style="text-align:right;"><span style="font-size:15px;font-weight:800;">${arthaPrices[plan]}</span><br><span style="font-size:10px;font-family:'DM Sans',sans-serif;opacity:0.8;">${note}</span></span></button>`;
-    proModal(head('Sakred Artha Pro', 'More room for your side hustle.') + proFeatureList() +
+    proModal(head('Sakred Artha Pro', 'More room for your side hustle.') + proHoldNote() + proFeatureList() +
       btn('yearly', 'Yearly', 'best value') + btn('monthly', 'Monthly', 'cancel anytime') +
       `<div id="pro-buy-msg" style="font-size:12px;color:var(--text2);text-align:center;min-height:16px;margin:4px 0;"></div>
        <div style="font-size:10.5px;color:var(--text3);line-height:1.55;text-align:center;">Billed by Google Play. Renews automatically until you cancel in Google Play; Pro stays on to the end of the period you paid for. Refunds follow Google Play's rules.</div>
@@ -3997,7 +4007,7 @@ async function showProPlans() {
   // Browser, or an older app build without billing: nothing is sold here.
   const listing = B ? B.PLAY_LISTING_URL : 'https://play.google.com/store/apps/details?id=com.sakredfire.sidestack';
   const oldApp = !!(B && B.inPlayApp());
-  proModal(head('Sakred Artha Pro', `${arthaPrices.monthly}/month or ${arthaPrices.yearly}/year, in the Android app.`) + proFeatureList() +
+  proModal(head('Sakred Artha Pro', `${arthaPrices.monthly}/month or ${arthaPrices.yearly}/year, in the Android app.`) + proHoldNote() + proFeatureList() +
     `<a href="${listing}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:13px;background:var(--lime);border-radius:11px;color:#000;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;text-decoration:none;">${oldApp ? 'Update Sakred Artha on Google Play' : 'Get Sakred Artha on Google Play'}</a>
      <div style="font-size:11px;color:var(--text3);text-align:center;margin-top:8px;line-height:1.5;">${oldApp ? 'Pro arrives with the next app update. When Google Play shows an update for Sakred Artha, install it and open this screen again.' : 'Pro is bought inside the Android app through Google Play.'}</div>` +
     proCodeBox(true));
@@ -4012,6 +4022,7 @@ async function buyProPlan(plan, btn) {
   try {
     await B.buy(plan);
     setProFromPlay(plan);
+    proCheckAfterPurchase();
     document.getElementById('pay-modal')?.remove();
     proToast('🎉 Welcome to Sakred Artha Pro!');
   } catch (e) {
@@ -4038,7 +4049,7 @@ async function buyProPlan(plan, btn) {
 async function restoreProPurchase(btn) {
   if (btn) { btn.disabled = true; btn.textContent = 'Checking Google Play…'; }
   const ok = await syncPlayEntitlement();
-  if (ok) { document.getElementById('pay-modal')?.remove(); proToast('✓ Pro restored.'); return; }
+  if (ok) { proCheckAfterPurchase(); document.getElementById('pay-modal')?.remove(); proToast('✓ Pro restored.'); return; }
   if (btn) { btn.disabled = false; btn.textContent = 'No active Pro plan found on this Google account'; }
 }
 
@@ -4056,6 +4067,42 @@ function afterTierChange() {
   try { if (typeof loadProfileIntoApp === 'function') loadProfileIntoApp(); } catch (e) {}
   try { updateAIUsageBadge(); } catch (e) {}
   refreshProUI();
+}
+
+// ── The shared Pro check (pro-gate.js) ──
+// Switched off while its key is empty: then window.ArthaProCheck asks no server and nothing below changes
+// anything. It runs when the app starts and when it comes back to the front, never while a screen is in use.
+// It can only hold Pro back for a signed "no" (or a confirmed answer that ran out more than 14 days ago),
+// and a hold deletes nothing. No answer is never a no.
+function runProCheck(midScreen) {
+  const G = window.ArthaProCheck;
+  if (!G) return Promise.resolve(false);
+  return G.onFront({ midScreen: !!midScreen }).then(r => {
+    if (r && r.changed) afterTierChange();
+    return !!(r && r.changed);
+  }).catch(() => false);
+}
+// Right after a purchase or a restore: the buyer has just shown the purchase, so a hold is let go at once.
+function proCheckAfterPurchase() {
+  const G = window.ArthaProCheck;
+  if (!G) return;
+  try { if (G.letGo()) afterTierChange(); } catch (e) {}
+  runProCheck(true);
+}
+function proNoteBox(text) {
+  return `<div style="font-size:12px;color:var(--text2);line-height:1.55;background:var(--surf2);border-radius:10px;padding:10px 12px;margin:0 0 12px;">${text}</div>`;
+}
+function proHoldNote() {
+  const h = proHeldAs();
+  if (!h) return '';
+  return proNoteBox(h === 'off'
+    ? 'Pro is off on this device because its purchase or code is no longer active. All your records are still here.'
+    : 'Pro is paused until this device can confirm it. Connect to the internet and open the app again. All your records are still here.');
+}
+function proGraceNote() {
+  let line = '';
+  try { line = window.ArthaProCheck ? window.ArthaProCheck.graceLine() : ''; } catch (e) {}
+  return line ? proNoteBox(line) : '';
 }
 
 // Make a Play-sourced Pro follow the subscription. Returns true when an active plan exists.
@@ -4107,6 +4154,11 @@ function refreshProUI() {
         (play ? 'Your Pro plan is active through Google Play. ' : 'Your Pro plan is active. ') +
         'Thank you for supporting Sakred Artha.</div>' +
         (play ? '<button class="btn btn-full" style="margin-top:10px;justify-content:center;font-size:12px;" onclick="showProPlans()">Manage plan</button>' : '');
+    } else if (card && proHeldAs()) {
+      card.innerHTML =
+        '<div style="font-family:\'Syne\',sans-serif;font-size:15px;font-weight:800;margin-bottom:8px;">Sakred Artha Pro</div>' +
+        proHoldNote() +
+        '<button class="btn btn-primary btn-full" onclick="upgradeToPro()">See Pro plans →</button>';
     }
   } catch (e) {}
 }
@@ -4136,13 +4188,26 @@ async function activateCode() {
   let isValid = false;
   try { isValid = !!code && COMP_CODE_HASHES.includes(await sha256Hex('artha-comp-v1:' + code)); } catch (e) {}
 
+  // A code on the list above is checked on this device, as before, and is never sent anywhere. Any other code
+  // goes to the shared Pro check, and only when that check is switched on (pro-gate.js). A signed yes unlocks;
+  // a signed no says so; no answer changes nothing.
+  let viaServer = 'none';
+  if (!isValid && code && window.ArthaProCheck && window.ArthaProCheck.switchedOn()) {
+    try { viaServer = await window.ArthaProCheck.redeem(code); } catch (e) { viaServer = 'none'; }
+    isValid = viaServer === 'yes';
+  }
+
   if (!isValid) {
     if (errorEl) {
       errorEl.style.display = 'block';
-      errorEl.textContent = 'That code did not work. Please check it and try again.';
+      errorEl.textContent = viaServer === 'no'
+        ? 'That code is no longer active.'
+        : 'That code did not work. Please check it and try again.';
     }
     return;
   }
+  // A new unlock is not held back by an older answer about another purchase.
+  try { localStorage.removeItem('ar_pro_hold'); } catch (e) {}
 
   localStorage.setItem('ar_tier', 'pro');
   localStorage.setItem('ar_tier_src', 'code');
@@ -4229,7 +4294,14 @@ window.addEventListener('DOMContentLoaded', () => {
   try { renderTaxEngine(); } catch(e) {}
   try { refreshProUI(); } catch(e) {}
   // Pro bought in Google Play follows the subscription (lapses when it ends).
-  try { syncPlayEntitlement(); refreshProPrices(); } catch(e) {}
+  // Then the shared Pro check looks (it does nothing while its key is empty).
+  try { syncPlayEntitlement().catch(() => false).then(() => runProCheck(false)); refreshProPrices(); } catch(e) {}
+});
+// pro-gate.js loads by itself, so it may arrive after the start-up call above; then it runs once here.
+window.addEventListener('artha-procheck-ready', () => { runProCheck(false); });
+// Back to the front: the shared Pro check looks again (it asks the server at most once a day).
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') runProCheck(false);
 });
 </script>
 

@@ -118,6 +118,24 @@
     }
   }
 
+  /** Proof of the active Pro subscription for the shared Pro check: { sku, token }, or null (not in the
+   *  Play app, no active plan, or Play did not answer). Read from Play each time; never stored. */
+  async function ownedProProof() {
+    var svc = await service();
+    if (!svc) return null;
+    try {
+      var list = await svc.listPurchases();
+      if (!Array.isArray(list)) return null;
+      var pick = function (sku) {
+        return list.find(function (p) { return p && p.itemId === sku && p.purchaseToken; });
+      };
+      var p = pick(SKUS.yearly) || pick(SKUS.monthly);
+      return p ? { sku: p.itemId, token: String(p.purchaseToken) } : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   function tokenMark(token) {
     var h = 5381;
     var t = String(token);
@@ -235,6 +253,7 @@
     inPlayApp: inPlayApp,
     getPrices: getPrices,
     activePlan: activePlan,
+    ownedProProof: ownedProProof,
     buy: buy,
     acknowledgeOwned: acknowledgeOwned,
     tokenMark: tokenMark,

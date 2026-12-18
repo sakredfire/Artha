@@ -6,7 +6,7 @@ const ROOT = path.join(__dirname, '..', '..');
 
 function mainScript() {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const m = html.match(/<script>\n([\s\S]*?)<\/script>/);
+  const m = html.match(/<script>\r?\n([\s\S]*?)<\/script>/);
   if (!m) throw new Error('inline script not found in index.html');
   return m[1];
 }

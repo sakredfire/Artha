@@ -35,8 +35,16 @@ assert.ok(connect.includes(origin(aiUrl)), 'connect-src allows the AI route the 
 assert.ok(connect.includes(origin(ackUrl)), 'connect-src allows the purchase confirmation route the code calls (' + origin(ackUrl) + ')');
 assert.ok(connect.includes(origin(playMethod)), 'connect-src allows the Google Play payment method the code names');
 
+// 2b. sw.js fetches the page's fonts and scripts itself, and a service worker's fetches are judged by connect-src:
+// every outside host index.html loads from must be there too, and Tesseract needs WebAssembly.
+const pageHosts = [...new Set((read('index.html').match(/(?:src|href)="(https:\/\/[^"]+)"/g) || []).map(a => origin(a.replace(/^(?:src|href)="|"$/g, ''))))];
+assert.ok(pageHosts.length >= 3, 'the page still loads its fonts and libraries from outside hosts');
+pageHosts.forEach(h => assert.ok(connect.includes(h), 'connect-src allows ' + h + ', which sw.js fetches for the page'));
+assert.ok(connect.includes('https://fonts.gstatic.com'), 'the font files themselves (linked from the font stylesheet)');
+assert.ok(/script-src [^;]*'wasm-unsafe-eval'/.test(csp), "script-src allows WebAssembly for the receipt scanner");
+
 // 3. No address the code does not use was added.
-const known = ["'self'", origin(aiUrl), origin(ackUrl), origin(playMethod)];
+const known = ["'self'", origin(aiUrl), origin(ackUrl), origin(playMethod), ...pageHosts, 'https://fonts.gstatic.com'];
 connect.forEach(src => assert.ok(known.includes(src), 'connect-src holds only addresses the code calls, found ' + src));
 
 console.log('b4-headers.test: all passed');

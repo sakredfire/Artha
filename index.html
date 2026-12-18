@@ -1567,10 +1567,10 @@ body:not(.unlocked) .app{display:none;}
 
 </div><!-- end .app -->
 
-<script src="./ios-hint.js?v=18" data-name="Sakred Artha" defer></script>
-<script src="./billing.js?v=18"></script>
-<script src="./backup.js?v=18"></script>
-<script src="./whatsnew.js?v=18"></script>
+<script src="./ios-hint.js?v=19" data-name="Sakred Artha" defer></script>
+<script src="./billing.js?v=19"></script>
+<script src="./backup.js?v=19"></script>
+<script src="./whatsnew.js?v=19"></script>
 <script>
 // ══════════════════════════════════════════
 // ARTHA v5.0 — INDIA LAUNCH
@@ -1671,7 +1671,7 @@ async function sendAI() {
   updateAIUsageBadge();
   const msgs = document.getElementById('ai-msgs');
   inp.value = ''; inp.disabled = true;
-  msgs.innerHTML += `<div class="msg u">${question}<div class="msg-time">You</div></div>`;
+  msgs.innerHTML += `<div class="msg u">${esc(question)}<div class="msg-time">You</div></div>`;
   msgs.scrollTop = msgs.scrollHeight;
   aiChatHistory.push({ role: 'user', content: question });
   aiTyping = true;
@@ -1694,7 +1694,7 @@ async function sendAI() {
     // Handle limit error from worker
     if (data?.error === 'daily_limit_reached') {
       document.getElementById(typingId)?.remove();
-      msgs.innerHTML += `<div class="msg ai">⚡ ${data.message}<div class="msg-time">Stacks</div></div>`;
+      msgs.innerHTML += `<div class="msg ai">⚡ ${esc(data.message)}<div class="msg-time">Stacks</div></div>`;
       aiTyping = false; inp.disabled = false;
       msgs.scrollTop = msgs.scrollHeight;
       setTimeout(() => showUpgradePrompt('ai'), 500);
@@ -1704,7 +1704,7 @@ async function sendAI() {
     // Sync remaining count from worker response
     if (data?._usage) updateAIUsageBadge();
     document.getElementById(typingId)?.remove();
-    msgs.innerHTML += `<div class="msg ai">${reply.replace(/\n/g,'<br>')}<div class="msg-time">Stacks · Claude AI</div></div>`;
+    msgs.innerHTML += `<div class="msg ai">${esc(reply).replace(/\n/g,'<br>')}<div class="msg-time">Stacks · Claude AI</div></div>`;
     aiChatHistory.push({ role: 'assistant', content: reply });
     if (aiChatHistory.length > 20) aiChatHistory = aiChatHistory.slice(-20);
   } catch(err) {
@@ -1731,7 +1731,7 @@ function selectMood(el) {
 function updateMoodDisplay() {
   const moods = JSON.parse(localStorage.getItem('moods') || '[]').slice(-7);
   const historyDiv = document.getElementById('mood-history');
-  if (historyDiv) historyDiv.innerHTML = moods.map(m => `<span style="font-size:20px;">${m.mood}</span>`).join('');
+  if (historyDiv) historyDiv.innerHTML = moods.map(m => `<span style="font-size:20px;">${esc(m.mood)}</span>`).join('');
   const insight = document.getElementById('mood-insight');
   if (insight) {
     const positive = moods.filter(m => ['😊', '😐'].includes(m.mood)).length;
@@ -1870,7 +1870,7 @@ function pdfSave(doc, filename) {
   try {
     const t = document.createElement('div');
     t.style.cssText = 'position:fixed;top:80px;left:50%;transform:translateX(-50%);background:var(--lime);color:#000;padding:13px 22px;border-radius:13px;font-size:13px;font-weight:700;z-index:99999;text-align:center;max-width:330px;line-height:1.5;box-shadow:0 8px 30px rgba(0,0,0,0.4);';
-    t.innerHTML = '✓ Downloaded<br><span style="font-weight:400;font-size:11px;">' + filename + ' is in your Downloads folder</span>';
+    t.innerHTML = '✓ Downloaded<br><span style="font-weight:400;font-size:11px;">' + esc(filename) + ' is in your Downloads folder</span>';
     document.body.appendChild(t); setTimeout(function(){ t.remove(); }, 4000);
   } catch(e) {}
 }
@@ -1988,7 +1988,7 @@ function renderClientScores() {
     const avg = data.total / data.count;
     let score = 'B', cls = 'sB';
     if (avg > 5000) { score = 'A'; cls = 'sA'; } else if (avg < 2000) { score = 'C'; cls = 'sC'; }
-    return `<div class="cls-card"><div class="cls-score ${cls}">${score}</div><div style="flex:1"><div class="cls-name">${name}</div><div class="cls-meta">${data.count} projects · avg ₹${Math.round(avg).toLocaleString('en-IN')}</div></div><div><div class="cls-rev">₹${data.total.toLocaleString('en-IN')}</div></div></div>`;
+    return `<div class="cls-card"><div class="cls-score ${cls}">${score}</div><div style="flex:1"><div class="cls-name">${esc(name)}</div><div class="cls-meta">${data.count} projects · avg ₹${Math.round(avg).toLocaleString('en-IN')}</div></div><div><div class="cls-rev">₹${esc(data.total.toLocaleString('en-IN'))}</div></div></div>`;
   }).join('') || '<div style="text-align:center;padding:24px;color:var(--text3);font-size:12px;">Log income with client names to see scores.</div>';
 }
 
@@ -2077,7 +2077,7 @@ function updateReceiptsList() {
   container.innerHTML = expenses.map(e => `
     <div class="entry">
       <div class="entry-ico">🧾</div>
-      <div class="entry-info"><div class="entry-name">${e.vendor}</div><div class="entry-meta">${e.cat} · ${e.date}</div></div>
+      <div class="entry-info"><div class="entry-name">${esc(e.vendor)}</div><div class="entry-meta">${esc(e.cat)} · ${esc(e.date)}</div></div>
       <div class="entry-amt neg">-₹${parseFloat(e.amount).toLocaleString('en-IN')}</div>
     </div>`).join('');
 }
@@ -2170,9 +2170,9 @@ function rmRenderEntries() {
     const icon = Object.entries(icons).find(([k]) => st.includes(k))?.[1] || '💰';
     return `<div class="rm-entry-item">
       <div class="rm-entry-icon" style="background:var(--lime-d);">${icon}</div>
-      <div class="rm-entry-body"><div class="rm-entry-name">${st.replace(/^[^ ]+ /,'')}</div><div class="rm-entry-meta">${e.month || ''}${e.desc ? ' · ' + e.desc : ''}</div></div>
-      <div class="rm-entry-amount">₹${e.amount.toLocaleString('en-IN')}</div>
-      <button class="rm-entry-del" onclick="rmDeleteEntry(${e.id})">✕</button>
+      <div class="rm-entry-body"><div class="rm-entry-name">${esc(st.replace(/^[^ ]+ /,''))}</div><div class="rm-entry-meta">${esc(e.month || '')}${e.desc ? ' · ' + esc(e.desc) : ''}</div></div>
+      <div class="rm-entry-amount">₹${esc(e.amount.toLocaleString('en-IN'))}</div>
+      <button class="rm-entry-del" onclick="rmDeleteEntry(${escJs(e.id)})">✕</button>
     </div>`;
   }).join('');
 }
@@ -2194,13 +2194,13 @@ function rmPreviewReport() {
   const avg = rmEntries.length ? Math.round(total6m / Math.min(rmEntries.length, 6)) : 0;
   document.getElementById('rm-preview-content').innerHTML = `
     <div style="font-weight:700;font-size:14px;color:var(--lime);margin-bottom:8px;">INCOME SUMMARY REPORT</div>
-    <div><strong>Name:</strong> ${name}</div>
-    <div><strong>PAN:</strong> ${pan}</div>
-    <div><strong>Purpose:</strong> ${purpose}</div>
-    <div><strong>Submitted to:</strong> ${bank}</div>
+    <div><strong>Name:</strong> ${esc(name)}</div>
+    <div><strong>PAN:</strong> ${esc(pan)}</div>
+    <div><strong>Purpose:</strong> ${esc(purpose)}</div>
+    <div><strong>Submitted to:</strong> ${esc(bank)}</div>
     <div><strong>Date:</strong> ${new Date().toLocaleDateString('en-IN')}</div>
     <div style="margin-top:10px;font-weight:600;">Income Summary (Last 6 Months)</div>
-    <div style="margin-top:4px;">Total: <strong style="color:var(--lime)">₹${total6m.toLocaleString('en-IN')}</strong></div>
+    <div style="margin-top:4px;">Total: <strong style="color:var(--lime)">₹${esc(total6m.toLocaleString('en-IN'))}</strong></div>
     <div>Monthly Average: <strong style="color:var(--lime)">₹${avg.toLocaleString('en-IN')}</strong></div>
     <div style="margin-top:8px;font-size:10px;color:var(--text3);">Generated by Sakred Artha v5.0 · India's Side Hustle OS</div>`;
   document.getElementById('rm-preview-card').style.display = 'block';
@@ -2283,6 +2283,12 @@ function dismissWhatsNew() {
 }
 
 // ── HELPERS ──
+// B6: typed text, text from a backup file and AI replies are shown as text, never run as HTML.
+// esc() is for text and quoted attributes; escJs() is for a stored id inside onclick="fn(...)".
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function escJs(v) { return esc(JSON.stringify(v)); }
 function show(id) { document.getElementById(id).classList.remove('hidden'); }
 function hide(id) { document.getElementById(id).classList.add('hidden'); }
 
@@ -2844,7 +2850,7 @@ function renderRealStats() {
         const w = Math.max(4, Math.round(amt / max * 100));
         return '<div style="margin-bottom:12px;">'
           + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:12px;">'
-          + '<span style="color:var(--text);font-weight:600;">' + (srcIcons[cat] || '💰') + ' ' + cat + '</span>'
+          + '<span style="color:var(--text);font-weight:600;">' + esc(srcIcons[cat] || '💰') + ' ' + esc(cat) + '</span>'
           + '<span style="color:var(--text2);">' + fmt(amt) + ' · ' + pct + '%</span>'
           + '</div>'
           + '<div style="height:7px;border-radius:6px;background:var(--surf3);overflow:hidden;">'
@@ -2860,8 +2866,8 @@ function renderRealStats() {
     const icons = { Freelance:'💻', Teaching:'📚', Content:'📹', Delivery:'🚗', Design:'🎨', Royalties:'🎵', Rental:'🏠', Other:'⚡' };
     recent.innerHTML = entries.slice(0, 4).map(e => `
       <div class="entry">
-        <div class="entry-ico" style="background:rgba(201,255,71,0.1)">${icons[e.category] || '💰'}</div>
-        <div class="entry-info"><div class="entry-name">${e.desc || e.category || 'Income'}</div><div class="entry-meta">${e.category || ''}${e.client ? ' · ' + e.client : ''} · ${e.date || 'Today'}</div></div>
+        <div class="entry-ico" style="background:rgba(201,255,71,0.1)">${esc(icons[e.category] || '💰')}</div>
+        <div class="entry-info"><div class="entry-name">${esc(e.desc || e.category || 'Income')}</div><div class="entry-meta">${esc(e.category || '')}${e.client ? ' · ' + esc(e.client) : ''} · ${esc(e.date || 'Today')}</div></div>
         <div class="entry-amt pos">+₹${(parseFloat(e.amount) || 0).toLocaleString('en-IN')}</div>
       </div>`).join('') || '<div style="text-align:center;padding:20px;color:var(--text3);font-size:12px;">No income yet. Tap + Log to add your first entry.</div>';
   }
@@ -2875,8 +2881,8 @@ function renderIncomeEntries() {
   const icons = {Freelance:'💻',Teaching:'📚',Content:'📹',Delivery:'🚗',Design:'🎨',Royalties:'🎵',Rental:'🏠',Other:'⚡'};
   list.innerHTML = entries.slice(0,20).map(e => `
     <div class="entry">
-      <div class="entry-ico" style="background:rgba(203,255,71,0.08)">${icons[e.category]||'💰'}</div>
-      <div class="entry-info"><div class="entry-name">${e.desc||e.category}</div><div class="entry-meta">${e.category||''}${e.client?' · '+e.client:''} · ${e.date||'Today'}</div></div>
+      <div class="entry-ico" style="background:rgba(203,255,71,0.08)">${esc(icons[e.category]||'💰')}</div>
+      <div class="entry-info"><div class="entry-name">${esc(e.desc||e.category)}</div><div class="entry-meta">${esc(e.category||'')}${e.client?' · '+esc(e.client):''} · ${esc(e.date||'Today')}</div></div>
       <div class="entry-amt pos">+₹${parseFloat(e.amount).toLocaleString('en-IN')}</div>
     </div>`).join('') || '<div style="text-align:center;padding:24px;color:var(--text3);font-size:12px;">No entries yet. Tap + Log to add your first income!</div>';
 }
@@ -3175,7 +3181,7 @@ function renderMoodInsight() {
   recent.forEach(m => { if (m.mood) counts[m.mood] = (counts[m.mood] || 0) + 1; });
   const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
   const emoji = top ? top[0] : '🙂';
-  el.innerHTML = `<div style="display:flex;align-items:center;gap:12px;"><div style="font-size:34px;">${emoji}</div><div><div style="font-size:13px;font-weight:700;color:var(--text);">Your most common mood this week</div><div style="font-size:11px;color:var(--text3);margin-top:2px;">${recent.length} day${recent.length === 1 ? '' : 's'} logged in the last 7 days</div></div></div>`;
+  el.innerHTML = `<div style="display:flex;align-items:center;gap:12px;"><div style="font-size:34px;">${esc(emoji)}</div><div><div style="font-size:13px;font-weight:700;color:var(--text);">Your most common mood this week</div><div style="font-size:11px;color:var(--text3);margin-top:2px;">${recent.length} day${recent.length === 1 ? '' : 's'} logged in the last 7 days</div></div></div>`;
 }
 
 // ══ STREAK (shared) ══
@@ -3314,7 +3320,7 @@ function renderGoals() {
     const pct = target > 0 ? Math.min(100, Math.round((current/target)*100)) : 0;
     const color = pct>=80?'var(--lime)':pct>=50?'var(--purple)':'var(--blue)';
     const done = pct >= 100;
-    return `<div class="goal-card"><div class="goal-head"><div class="goal-emoji">${g.emoji||'🎯'}</div><div><div class="goal-name">${g.name}</div><div class="goal-deadline">${g.deadline||'No deadline'}</div></div><span class="chip" style="background:rgba(203,255,71,0.1);color:${done?'var(--teal)':'var(--lime)'};margin-left:auto">${done?'✓ Done':pct+'%'}</span></div><div class="goal-amounts"><span>₹${current.toLocaleString('en-IN')}</span><span>₹${target.toLocaleString('en-IN')}</span></div><div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${color};height:5px;border-radius:3px;"></div></div><div style="display:flex;gap:8px;margin-top:10px;"><button class="btn btn-ghost" style="flex:1;font-size:11px;padding:7px;" onclick="addGoalProgress(${g.id})">＋ Add ₹</button><button class="btn btn-ghost" style="font-size:11px;padding:7px 12px;" onclick="deleteGoal(${g.id})">🗑</button></div></div>`;
+    return `<div class="goal-card"><div class="goal-head"><div class="goal-emoji">${esc(g.emoji||'🎯')}</div><div><div class="goal-name">${esc(g.name)}</div><div class="goal-deadline">${esc(g.deadline||'No deadline')}</div></div><span class="chip" style="background:rgba(203,255,71,0.1);color:${done?'var(--teal)':'var(--lime)'};margin-left:auto">${done?'✓ Done':pct+'%'}</span></div><div class="goal-amounts"><span>₹${current.toLocaleString('en-IN')}</span><span>₹${target.toLocaleString('en-IN')}</span></div><div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${color};height:5px;border-radius:3px;"></div></div><div style="display:flex;gap:8px;margin-top:10px;"><button class="btn btn-ghost" style="flex:1;font-size:11px;padding:7px;" onclick="addGoalProgress(${escJs(g.id)})">＋ Add ₹</button><button class="btn btn-ghost" style="font-size:11px;padding:7px 12px;" onclick="deleteGoal(${escJs(g.id)})">🗑</button></div></div>`;
   }).join('');
 }
 
@@ -3341,7 +3347,7 @@ function renderInvoices() {
   if (!invoices.length) { list.innerHTML=''; if(invEmpty) invEmpty.style.display=''; return; }
   if (invEmpty) invEmpty.style.display='none';
   const sc = {Paid:'var(--teal)',Overdue:'var(--orange)',Sent:'var(--blue)',Chase:'var(--pink)'};
-  list.innerHTML = invoices.map(inv => `<div class="entry" onclick="cycleInvoiceStatus(${inv.id})"><div class="entry-ico" style="background:var(--surf3)">📄</div><div class="entry-info"><div class="entry-name">${inv.num} · ${inv.client}</div><div class="entry-meta">₹${inv.amount.toLocaleString('en-IN')} · ${inv.date}</div></div><span style="background:rgba(0,0,0,0.3);color:${sc[inv.status]||'var(--text2)'};padding:3px 10px;border-radius:100px;font-size:10px;font-weight:700">${inv.status}</span></div>`).join('');
+  list.innerHTML = invoices.map(inv => `<div class="entry" onclick="cycleInvoiceStatus(${escJs(inv.id)})"><div class="entry-ico" style="background:var(--surf3)">📄</div><div class="entry-info"><div class="entry-name">${esc(inv.num)} · ${esc(inv.client)}</div><div class="entry-meta">₹${esc(inv.amount.toLocaleString('en-IN'))} · ${esc(inv.date)}</div></div><span style="background:rgba(0,0,0,0.3);color:${esc(sc[inv.status]||'var(--text2)')};padding:3px 10px;border-radius:100px;font-size:10px;font-weight:700">${esc(inv.status)}</span></div>`).join('');
 }
 function cycleInvoiceStatus(id) {
   const invoices = JSON.parse(localStorage.getItem('ar_invoices')||'[]');
